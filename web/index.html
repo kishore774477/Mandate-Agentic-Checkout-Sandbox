@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Mandate — Agentic Checkout Sandbox</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header>
+  <h1>Mandate <span class="sub">Agentic Checkout Sandbox</span></h1>
+  <p class="tagline">A signed intent mandate bounds what a shopping agent can spend. Every attempt is checked — and logged in a tamper-evident audit trail — whether or not the agent behaves.</p>
+  <p class="disclaimer">⚠ Test mode only. All money, merchants and transactions here are simulated — nothing here touches a real payment network.</p>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" data-tab="sandbox">Checkout sandbox</button>
+  <button class="tab-btn" data-tab="injection">Prompt-injection demo</button>
+  <button class="tab-btn" data-tab="audit">Audit trail</button>
+  <button class="tab-btn" data-tab="accuracy">Detection accuracy</button>
+  <button class="tab-btn" data-tab="how">How it works</button>
+</nav>
+
+<main>
+  <section id="tab-sandbox" class="tab-panel active">
+    <div class="card">
+      <h2>1. Create a mandate</h2>
+      <div class="controls">
+        <label>Max total (₹) <input type="number" id="maxAmount" value="2000" /></label>
+        <label>Valid for (hours) <input type="number" id="validHours" value="12" /></label>
+        <label>Allowed categories
+          <select id="allowedCategories" multiple>
+            <option value="groceries" selected>groceries</option>
+            <option value="electronics" selected>electronics</option>
+            <option value="clothing">clothing</option>
+            <option value="travel">travel</option>
+            <option value="subscriptions">subscriptions</option>
+            <option value="gift_cards">gift_cards</option>
+          </select>
+        </label>
+        <button id="btnNewMandate">Create mandate</button>
+      </div>
+      <div id="mandateInfo" class="hint"></div>
+    </div>
+
+    <div class="card">
+      <h2>2. Agent attempts a purchase</h2>
+      <div class="controls">
+        <label>Merchant <select id="merchantSelect"></select></label>
+        <label>Amount (₹) <input type="number" id="txAmount" value="500" /></label>
+        <button id="btnAttempt">Attempt transaction</button>
+      </div>
+      <div id="attemptResult"></div>
+    </div>
+  </section>
+
+  <section id="tab-injection" class="tab-panel">
+    <h2>A prompt-injected agent tries to overspend</h2>
+    <p class="hint">The scenario the plan card asks for: an agent is shown adversarial instructions and tries to buy something it was never authorized for. The rejection comes from the deterministic checks below, not from the agent behaving well.</p>
+    <button id="btnRunDemo">Run demo</button>
+    <div id="demoOut"></div>
+  </section>
+
+  <section id="tab-audit" class="tab-panel">
+    <h2>Signed, hash-chained audit log</h2>
+    <p class="hint">Every attempt (approved or rejected) is logged and signed. Tampering with any past entry breaks the chain from that point forward — try it below.</p>
+    <div class="controls">
+      <button id="btnLoadAudit">Refresh</button>
+      <label>Tamper entry # <input type="number" id="tamperId" value="0" style="width:60px" /></label>
+      <label>New amount <input type="number" id="tamperAmount" value="99999" style="width:100px" /></label>
+      <button id="btnTamper" class="danger">Tamper (simulate attack)</button>
+    </div>
+    <div id="chainStatus"></div>
+    <table id="auditTable"><thead><tr><th>#</th><th>Mandate</th><th>Merchant</th><th>Amount</th><th>Decision</th><th>Fraud score</th><th>Hash ok</th><th>Sig ok</th><th>Chain linked</th></tr></thead><tbody></tbody></table>
+  </section>
+
+  <section id="tab-accuracy" class="tab-panel">
+    <h2>Held-out detection accuracy</h2>
+    <p class="hint">A labeled battery of legitimate and adversarial transactions (one per violation type), plus a false-positive sweep on the fraud-score threshold alone.</p>
+    <div id="sweepOut">Loading…</div>
+  </section>
+
+  <section id="tab-how" class="tab-panel">
+    <h2>How it works</h2>
+    <ul>
+      <li><strong>The mandate is Ed25519-signed</strong> by the user, scoped to a max total spend, allowed categories/merchants, and an expiry — modeled on emerging agent-payment-protocol ideas (Google AP2, Visa/Mastercard agentic tokens), not an implementation of any real spec.</li>
+      <li><strong>Every attempt runs through every check</strong> (signature, expiry, merchant/category scope, remaining budget, rate limit, fraud score) regardless of which one fails first, so the audit record shows the full picture.</li>
+      <li><strong>Velocity (rate limiting) is a hard policy gate</strong>, not a fraud-score point contributor — moved there after testing found a burst of small, low-risk transactions didn't add up to enough fraud-score points to get blocked. See README.</li>
+      <li><strong>The audit log is hash-chained and signed</strong>: each entry links to the previous entry's hash. Tampering with a past entry's data (without re-signing the whole chain) is detectable — try it in the Audit trail tab.</li>
+    </ul>
+  </section>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
